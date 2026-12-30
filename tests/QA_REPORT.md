@@ -21,8 +21,8 @@
 | Production build | `pnpm build` | ✅ Passed (Vite build ~1.6s; tsc + build ~6s); `dist/` has 59 files, ~61.8 MB (37.4 MB assets including 36.0 MB Wasm and front-end resources, 4.4 MB local extensions, 20.1 MB sample data) |
 | End-to-end tests | `pnpm test:e2e` (Playwright 1.66.1 + system Chrome 158, 1 worker; 0 local retries, 1 CI retry) | ✅ 12/12 passed, 1.7 min; 12/12 again with JSON/HTML reports (1.7 min; JSON: expected 12, unexpected 0, flaky 0, 99,524 ms) |
 | Production preview smoke | Real Chrome at `http://127.0.0.1:4173` | ✅ Passed (see §3) |
-| GitHub Actions CI | Runs automatically on push to `main` (see §8) | ✅ First run passed: typecheck/unit tests/build 32s, Chrome E2E 2m36s; the Pages release run passed all 4/4 jobs |
-| GitHub Pages live demo | Real Chrome at <https://triplex331.github.io/tablelens/> | ✅ Passed (see §9): engine, XLSX/orders samples, profiling, lazy-loaded pages, OPFS restore, and Parquet download all normal; 0 third-party requests, 0 errors |
+| GitHub Actions CI | Runs automatically on push to `main` (see §8) | ✅ First English run passed: typecheck/unit tests/build 35s, Chrome E2E 2m54s, Pages build 30s, deploy 10s (run 52779288886) |
+| GitHub Pages live demo | Real Chrome at <https://triplex331.github.io/tablelens/> | ✅ Passed (see §9): engine, XLSX/orders samples, profiling, lazy-loaded pages, OPFS restore, and Parquet download (1,596,644 B) all normal; 0 third-party requests, 0 errors |
 
 ### 1.1 Unit test coverage (278 tests)
 
@@ -169,7 +169,7 @@ Cancellation and recovery: clicking cancel during a 1,050,000-row CSV export ret
 ## 5. Screenshots and artifacts
 
 - Docs screenshots (committed): `docs/screenshots/01-landing.png`, `02-preview.png`, `03-profile.png`, `04-clean.png`, `05-charts.png`, `06-export.png`, `07-mobile.png`.
-- E2E run artifacts (gitignored): `artifacts/qa/downloads/` (CSV / Parquet / JSONL / XLSX / rejected_rows.csv / chart PNG), `artifacts/qa/screenshots/` (landing desktop and mobile, profile mobile, table mobile, clean-with-steps, charts-final, export-with-history), `artifacts/qa/playwright-results.json`, `artifacts/qa/playwright-report/index.html`, `artifacts/qa/metrics.jsonl`, `artifacts/qa/prod/` (Parquet file exported from the production preview).
+- E2E run artifacts (gitignored): `artifacts/qa/downloads/` (CSV / Parquet / JSONL / XLSX / rejected_rows.csv / chart PNG), `artifacts/qa/screenshots/` (landing desktop and mobile, profile mobile, table mobile, clean-with-steps, charts-final, export-with-history), `artifacts/qa/playwright-results.json`, `artifacts/qa/playwright-report/index.html`, `artifacts/qa/metrics.jsonl`, `artifacts/qa/prod/` (Parquet file exported from the production preview), `artifacts/qa/measure/` and `artifacts/qa/measure2/` (QA measurement logs and files, including the 1,050,000-row truncated XLSX and the verified four-format exports).
 - Pages-related artifacts (gitignored): `artifacts/qa/pages-smoke.png` (subpath smoke screenshot), `artifacts/qa/live/` (live real-Chrome table/export screenshots and the online Parquet download).
 
 ## 6. Reproduction steps
@@ -213,43 +213,39 @@ PAGES_URL=https://triplex331.github.io/tablelens/ node tests/e2e/pages-smoke.mjs
 - Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml), triggered on `push` (`main`), `pull_request`, and `workflow_dispatch`; top-level permission is `contents: read`, and only the Pages build/deploy jobs on `main` additionally request `pages: write` and `id-token: write`; a new CI run on the same ref cancels older runs, while Pages deployments use a dedicated `pages` concurrency group that never cancels an in-progress release.
 - Jobs:
   - **unit-and-build**: Node 24 + pnpm 11.28.5; runs `pnpm typecheck` / `pnpm test` (278 tests) / `pnpm build`;
-  - **e2e**: Python 3.12 + `pyarrow` / `openpyxl` (installed into `scripts/.pydeps`); runs the 12 Playwright cases (Google Chrome is preinstalled on the Ubuntu runner; real downloads and four-format export verification included); uploads `qa-artifacts` afterward (~18 MB, retained 14 days, containing `playwright-results.json`, `playwright-report/`, `downloads/`, `screenshots/`, `metrics.jsonl`);
+  - **e2e**: Python 3.12 + `pyarrow` / `openpyxl` (installed into `scripts/.pydeps`); runs the 12 Playwright cases (Google Chrome is preinstalled on the Ubuntu runner; real downloads and four-format export verification included); uploads `qa-artifacts` afterward (~19.9 MB, retained 14 days, containing `playwright-results.json`, `playwright-report/`, `downloads/`, `screenshots/`, `metrics.jsonl`);
   - **pages-build** (only on `main` pushes or manual triggers, `needs: [unit-and-build, e2e]`): `VITE_BASE=/tablelens/ pnpm build`, verifies the subpath outputs, runs `node tests/e2e/pages-smoke.mjs` (local static server without COOP/COEP + real Chrome smoke), then uploads the Pages artifact;
   - **pages-deploy** (`needs: pages-build`): publishes to the `github-pages` environment via the official `upload-pages-artifact` / `deploy-pages`.
 - Key run records:
 
 | Run | Commit | Content | Result and key timings |
 |---|---|---|---|
-| [52257949744](https://github.com/TripleX331/tablelens/actions/runs/52257949744) | `ebd24dc` | First CI run | ✅ 2m52s total; build 32s, E2E 2m36s |
-| [52258849618](https://github.com/TripleX331/tablelens/actions/runs/52258849618) | `1603aca` | Docs update | ✅ 2m54s total; build 39s, E2E 2m47s |
-| [52260673770](https://github.com/TripleX331/tablelens/actions/runs/52260673770) | `0ef37dd` | GitHub Pages launch | ✅ 3m43s total; build 31s, E2E 2m21s, pages-build 37s, pages-deploy 15s |
-| [52261896150](https://github.com/TripleX331/tablelens/actions/runs/52261896150) | `14d07a9` | Docs update | ❌ Occasional column-menu timing failure in E2E case G (see the fix note below); `e2e` failed, the Pages gate was skipped by design, and nothing was published |
-| [52264601964](https://github.com/TripleX331/tablelens/actions/runs/52264601964) | `e739dfe` | Harden column-menu open timing + one CI retry | ✅ 4m09s total; build 33s, E2E 2m42s, pages-build 52s, pages-deploy 9s; Pages updated to this commit |
+| [52779288886](https://github.com/TripleX331/tablelens/actions/runs/52779288886) | `0abec09` | English edition initial release + GitHub Pages launch | ✅ 3m59s total (15:19:33Z → 15:23:32Z); build 35s, E2E 2m54s (`12 passed (2.5m)` on the first attempt, no retry, no flaky test), pages-build 30s, pages-deploy 10s; `qa-artifacts` (~19.9 MB) and `github-pages` artifacts uploaded; Pages updated to this commit |
 
 - E2E's Python interpreter is specified via `QA_PYTHON` (`python` in CI); local and CI run the same commands and assertions, with no CI-only skips.
-- **Stability fix record**: in the CI run for docs commit `14d07a9` ([run 52261896150](https://github.com/TripleX331/tablelens/actions/runs/52261896150)), case G timed out once. The failure trace confirmed that the test clicked the column-menu button while the first-screen rows were still rendering; the action log shows the header was briefly unstable, the click was dispatched, but the menu did not mount (no app error, no failed request)—not a production defect. Fix: `tests/e2e/helpers.ts` adds `openColumnMenu()`, which retries the click when the menu does not appear (it only clicks while the menu is closed, so it cannot close an open menu); `playwright.config.ts` keeps 0 retries locally and 1 automatic retry on CI failure; after the fix, local B and G each repeated twice and passed. That failed run's `e2e` failed, and the Pages gate skipped deployment as intended.
+- **Stability safeguards and this run**: the English edition inherits the two E2E timing safeguards from the Chinese edition: `tests/e2e/helpers.ts` adds `openColumnMenu()`, which retries the click when the column menu does not appear (it only clicks while the menu is closed, so it cannot close an open menu), and `playwright.config.ts` keeps 0 retries locally and 1 automatic retry on CI failure. In the first English CI run, the E2E job succeeded on its first attempt with no retry and no flaky test; the two local English full runs also passed 12/12 on the first attempt with 0 retries (1.7 minutes each).
+- **Docs-only follow-up**: this report's CI/deployment record update touches only documentation; pushing it re-runs the same gates (`unit-and-build`, `e2e`, Pages build + subpath smoke) and redeploys Pages, while the latest application release remains `0abec09` until a later code commit is listed in the table above.
 
 ## 9. GitHub Pages live demo
 
 - **Live URL**: <https://triplex331.github.io/tablelens/> (the repository's Pages source is GitHub Actions, `build_type: workflow`; HTTPS is enforced; deployed at the project subpath `/tablelens/`).
-- **Release pipeline**: commit `0ef37dd`'s [run 52260673770](https://github.com/TripleX331/tablelens/actions/runs/52260673770) succeeded end to end (08:53:32Z → 08:57:15Z), with `github-pages` deployment status `success` and `environment_url` set to the live URL. `pages-build` waits for `unit-and-build` and `e2e` to succeed, and `pages-deploy` waits for the build and subpath smoke, so commits that fail tests are not published.
+- **Release pipeline**: commit `0abec09`'s [run 52779288886](https://github.com/TripleX331/tablelens/actions/runs/52779288886) succeeded end to end (15:19:33Z → 15:23:32Z), with `github-pages` deployment status `success` and `environment_url` set to the live URL. `pages-build` waits for `unit-and-build` and `e2e` to succeed, and `pages-deploy` waits for the build and subpath smoke, so commits that fail tests are not published.
 - **Subpath handling**:
   - `vite.config.ts` reads `VITE_BASE` (`/tablelens/` for the Pages build); after building, JS/CSS, the DuckDB worker/wasm, and the favicon all carry the subpath prefix;
   - Sample data URLs resolve via `import.meta.env.BASE_URL`; the DuckDB extension repository is derived from `document.baseURI`, landing at same-origin `/tablelens/duckdb/extensions/`;
-  - Live `index.html` (789 B) references `/tablelens/assets/index-*.js` and `/tablelens/favicon.svg`.
-- **Live endpoint checks** (via the local network, 2026-12-28):
+  - Live `index.html` (773 B, `lang="en"`) references `/tablelens/assets/index-B9pXcO6A.js`, `/tablelens/assets/index-Djs79Gco.css`, and `/tablelens/favicon.svg`.
+- **Live endpoint checks** (via the local network, 2026-12-30):
   - `/` → 200 `text/html; charset=utf-8`;
-  - `/favicon.svg` → 200 `image/svg+xml`;
-  - `/samples/orders_2025Q1.csv` → 200 `text/csv; charset=utf-8` (4,183,611 B);
+  - `/favicon.svg` → 200 `image/svg+xml` (568 B);
+  - `/samples/orders_2025Q1.csv` → 200 `text/csv; charset=utf-8` (4,282,852 B);
   - `/duckdb/extensions/v1.5.5/wasm_eh/excel.duckdb_extension.wasm` → 200 `application/wasm` (594,429 B).
 - **Live real-Chrome verification**:
   - `PAGES_URL=https://triplex331.github.io/tablelens/ node tests/e2e/pages-smoke.mjs` ✅: engine `Local engine ready · DuckDB 1.5.5`; multi-sheet XLSX 12,000 rows × 12 cols; orders merge 120,000 rows × 14 cols; column-profile health score 95; Data preview → Column profile → Clean → Charts → Export (lazy chunks) all work; **0 third-party requests, 0 console/page errors, 0 failed same-origin responses**;
-  - OPFS: import orders online → refresh the page → the workspace card appears → use `Continue analysis` to restore 120,000 rows loaded from local OPFS (confirmed by a toast), verifying that OPFS persistence works over HTTPS;
-  - Export: Parquet 1,596,327 B online, with correct `PAR1` magic at both ends and the same size as the local export;
+  - OPFS: import orders online → refresh the page → the workspace card appears → use `Continue analysis` to restore 120,000 rows loaded from local OPFS (confirmed by the toast `Previous analysis restored E-commerce orders · 2025 (Q1–Q3) · 120,000 rows loaded from local OPFS.`), verifying that OPFS persistence works over HTTPS;
+  - Export: Parquet 1,596,644 B online, with correct `PAR1` magic at both ends and the same size as the local export;
   - GitHub Pages cannot set COOP/COEP headers; the app's default EH single-threaded build does not depend on them, and live functionality verified normally.
-- **Local Pages rehearsal and regression**: after building with `VITE_BASE=/tablelens/`, `pages-smoke` passes on a static server without COOP/COEP (engine, XLSX/orders, lazy-loaded pages, 0 errors); after the base-path change, local `pnpm test` 278/278 and `pnpm test:e2e` 12/12 (2.1 min).
-- **Subsequent deployment**: after the E2E timing fix, [run 52264601964](https://github.com/TripleX331/tablelens/actions/runs/52264601964) passed end to end again and deployed (deployment sha `e739dfe`, `github-pages` environment status `success`); after deployment, live `PAGES_URL=... pages-smoke` ran again and passed for the engine, XLSX/orders samples, profiling, and lazy-loaded pages, with 0 third-party requests and 0 errors. The latest live version is that commit.
-- **Artifacts**: live screenshots and export files are in `artifacts/qa/live/`; the subpath smoke screenshot is `artifacts/qa/pages-smoke.png` (both gitignored). CI reruns `pages-smoke` before every release to catch subpath regressions.
+- **Local Pages rehearsal and regression**: after building with `VITE_BASE=/tablelens/`, `pages-smoke` passes on a static server without COOP/COEP (engine, XLSX/orders, lazy-loaded pages, 0 errors; index references `/tablelens/assets/index-B9pXcO6A.js`); full local regression: `vitest run` 278/278, `tsc -b` 0 errors, `playwright test` 12/12 (1.7 minutes, 0 retries, two consecutive runs); all six pages at 390×844 have no horizontal overflow (`scrollWidth == clientWidth == 390`) with 0 console errors.
+- **Artifacts**: live screenshots and export files are in `artifacts/qa/live/` (`live-table.png`, `live-export.png`, `orders-export.parquet`); the subpath smoke screenshot is `artifacts/qa/pages-smoke.png` (all gitignored). CI reruns `pages-smoke` before every release to catch subpath regressions.
 
 ## 10. Conclusion
 

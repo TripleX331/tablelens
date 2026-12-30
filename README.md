@@ -20,7 +20,7 @@
 
 Hosted on GitHub Pages, fully static, zero install. On first load the browser downloads the ~36 MB DuckDB Wasm engine (~8 MB gzipped) and then caches it; Chrome or Edge with OPFS support is recommended. Sample data is served from the same site; files you drag in, cleaning results, and exports still stay entirely in your browser and are never uploaded.
 
-> **Live acceptance (2026-12-28, real Chrome):** engine ready, XLSX 12,000 × 12, orders 120,000 × 14, health score 95, lazy-loaded pages (Column profile / Clean / Charts / Export), OPFS refresh restoring 120,000 rows, and Parquet download verification (1,596,327 B / `PAR1`) all passed; 0 third-party requests and 0 console errors. See "GitHub Pages live demo" in [QA_REPORT.md](tests/QA_REPORT.md).
+> **Live acceptance (2026-12-30, real Chrome):** engine ready, XLSX 12,000 × 12, orders 120,000 × 14, health score 95, lazy-loaded pages (Column profile / Clean / Charts / Export), OPFS refresh restoring 120,000 rows, and Parquet download verification (1,596,644 B / `PAR1`) all passed; 0 third-party requests and 0 console errors. See "GitHub Pages live demo" in [QA_REPORT.md](tests/QA_REPORT.md).
 
 ## Why TableLens?
 
@@ -271,9 +271,9 @@ The figures below come from real Chrome runs on this machine on 2026-12-30 (Wind
 - **Export verification** (120,000 × 14): CSV 14,896,968 B (120,000 data rows, 14 columns, consistent field counts); Parquet 1,596,644 B (`PAR1`, ZSTD, 120,000 rows); JSONL 38,922,178 B (120,000 rows, 0 bad lines); XLSX 8,794,797 B (120,000 data rows, default sheet `Data`; the E2E run also verified a custom sheet `Order details`; frozen `A2`, filter `A1:N120001`, bold header `FF143A2E`, valid ZIP CRC); `rejected_rows.csv` 2,602 B (header + 12 rows, 3 source files).
 - **XLSX cap and cancellation**: exporting 1,050,000 rows to XLSX warns early and truncates to 1,048,576 rows (21.3s / 75,056,625 B; the sheet XML contains exactly 1,048,577 `<row>` elements, last row `r=1048577`); cancelling a 1.05M-row CSV export takes about 0.38 s, produces no download, and all 1,050,000 rows remain queryable afterward.
 - **Workspace and responsiveness**: after a filter + sort + cleaning step, a refresh restores the Clean page, 1 step, 35,710 rows, and the filter/sort chips; deleting a workspace works; all six pages at 390×844 have no horizontal overflow.
-- **Automation**: `tsc -b` 0 errors; `vitest run` 278/278; `playwright test` 12/12 (four consecutive full runs, ~2–3 min), including download content verification for all four export formats and the bad-row CSV.
-- **Continuous integration**: GitHub Actions `CI` passed on its first run (2026-12-28): typecheck + 278 unit tests + build 32s, 12 Chrome E2E 2m36s, `qa-artifacts` uploaded.
-- **GitHub Pages live demo**: <https://triplex331.github.io/tablelens/>; CI run [52260673770](https://github.com/TripleX331/tablelens/actions/runs/52260673770) passed end to end (unit tests/build 31s, E2E 2m21s, Pages build 37s, deploy 15s). Verified online in real Chrome: DuckDB 1.5.5 engine, XLSX 12,000 × 12, orders 120,000 × 14, health score 95, OPFS refresh restoring 120,000 rows, Parquet 1,596,327 B (`PAR1`); 0 third-party requests, 0 errors.
+- **Automation**: `tsc -b` 0 errors; `vitest run` 278/278; `playwright test` 12/12 (two consecutive full English runs, 1.7 min each), including download content verification for all four export formats and the bad-row CSV.
+- **Continuous integration**: GitHub Actions `CI` passed on its first English run ([52779288886](https://github.com/TripleX331/tablelens/actions/runs/52779288886), 2026-12-30): typecheck + 278 unit tests + build 35s, 12 Chrome E2E 2m54s (all passed on the first attempt), Pages build 30s, deploy 10s; `qa-artifacts` uploaded.
+- **GitHub Pages live demo**: <https://triplex331.github.io/tablelens/>; the first release `0abec09` was deployed by [run 52779288886](https://github.com/TripleX331/tablelens/actions/runs/52779288886) (3m59s end to end). Verified online in real Chrome: DuckDB 1.5.5 engine, XLSX 12,000 × 12, orders 120,000 × 14, health score 95, OPFS refresh restoring 120,000 rows, Parquet 1,596,644 B (`PAR1`); 0 third-party requests, 0 errors.
 
 ## Deployment
 
