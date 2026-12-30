@@ -1,0 +1,63 @@
+:root {
+  /* TableLens — warm editorial data workbench */
+  --bg: #f3f0e8;
+  --bg-deep: #e9e4d8;
+  --bg-grain: rgba(18, 60, 48, 0.035);
+  --surface: #fbf9f4;
+  --surface-strong: #ffffff;
+  --surface-muted: #f1eee6;
+  --ink: #18241e;
+  --ink-2: #34423a;
+  --muted: #67736b;
+  --muted-2: #8e978f;
+  --line: #dcd6c8;
+  --line-strong: #c9c1b0;
+  --line-soft: #ebe7dc;
+  --forest: #143a2e;
+  --forest-2: #1d5140;
+  --forest-3: #0b281f;
+  --forest-soft: #e3ede5;
+  --lime: #d8f26d;
+  --lime-strong: #c6e955;
+  --lime-soft: #eff8c9;
+  --coral: #ea6b45;
+  --coral-strong: #d9532c;
+  --coral-soft: #fbe8e0;
+  --amber: #d49a36;
+  --amber-soft: #f9efd9;
+  --red: #bd4638;
+  --red-soft: #f8e2de;
+  --blue: #4a7c9b;
+  --blue-soft: #e5eff5;
+  --teal: #2b7b6c;
+  --teal-soft: #e1f1ed;
+  --shadow-xs: 0 1px 2px rgba(20, 36, 28, 0.05);
+  --shadow-sm: 0 4px 14px -8px rgba(20, 36, 28, 0.24);
+  --shadow-md: 0 18px 44px -26px rgba(16, 34, 26, 0.38);
+  --shadow-lg: 0 34px 80px -38px rgba(10, 28, 21, 0.48);
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --font-sans: 'Manrope Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --font-display: 'Newsreader Variable', 'Songti SC', 'STSong', 'SimSun', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono Variable', 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --topbar-h: 64px;
+  --sidebar-w: 236px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+
+/* Semantic chart palette for ECharts and mini visuals */
+:root {
+  --chart-1: #1d5140;
+  --chart-2: #ea6b45;
+  --chart-3: #d8b04c;
+  --chart-4: #6a94ac;
+  --chart-5: #8a9a6b;
+  --chart-6: #b57b7b;
+  --chart-grid: #e6e1d6;
+  --chart-axis: #8c958d;
+}

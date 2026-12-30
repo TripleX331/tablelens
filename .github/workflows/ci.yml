@@ -1,0 +1,176 @@
+name: CI
+
+# Runs on every push to main, every pull request and on demand.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-build:
+    name: Typecheck · Unit tests · Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build
+
+  e2e:
+    name: Playwright E2E (Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install export validation dependencies
+        run: python -m pip install --target scripts/.pydeps pyarrow openpyxl
+
+      - name: Verify Google Chrome is available
+        run: |
+          (google-chrome --version || google-chrome-stable --version) 2>/dev/null \
+            || { echo 'Google Chrome not found on the runner'; exit 1; }
+
+      - name: Run Playwright E2E
+        env:
+          QA_PYTHON: python
+        run: |
+          mkdir -p artifacts/qa
+          pnpm test:e2e
+
+      - name: Upload QA artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-artifacts
+          path: |
+            artifacts/qa/playwright-results.json
+            artifacts/qa/playwright-report
+            artifacts/qa/downloads
+            artifacts/qa/screenshots
+            artifacts/qa/metrics.jsonl
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Build and publish the static demo to GitHub Pages after the full CI suite
+  # passes on main. Project sites live under /tablelens/, so the build
+  # uses a matching VITE_BASE and is smoke-tested under that sub-path first.
+  pages-build:
+    name: Build GitHub Pages artifact
+    needs: [unit-and-build, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build for GitHub Pages
+        env:
+          VITE_BASE: /tablelens/
+        run: pnpm build
+
+      - name: Verify sub-path build outputs
+        run: |
+          test -f dist/index.html
+          test -f dist/favicon.svg
+          test -f dist/samples/orders_2025Q1.csv
+          test -f dist/duckdb/extensions/v1.5.5/wasm_eh/excel.duckdb_extension.wasm
+          grep -q '/tablelens/assets/' dist/index.html
+
+      - name: Smoke-test the production build under the Pages sub-path
+        env:
+          PAGES_BASE: /tablelens/
+          PAGES_DIST: dist
+        run: node tests/e2e/pages-smoke.mjs
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  pages-deploy:
+    name: Deploy GitHub Pages
+    needs: pages-build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    # Serialize production deployments and never cancel one mid-flight.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

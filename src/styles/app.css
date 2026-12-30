@@ -1,0 +1,8 @@
+.app-root { height: 100%; width: 100%; overflow: hidden; position: relative; }
+
+/* Fallback for hosts that render at unusual widths */
+body { min-width: 320px; }
+
+/* Reduced-motion friendly page entry */
+@keyframes app-page-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.wb-content > * { animation: app-page-in 0.26s var(--ease-out) both; }

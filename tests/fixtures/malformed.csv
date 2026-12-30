@@ -1,0 +1,15 @@
+id,name,amount
+1,Alice,12.50
+2,Bob,20.00
+3,Carol,30.25
+4,Dave,40.00
+9001,missing column bad row
+5,Eve,50.00
+9002,too many columns,60.00,EXTRA
+6,Frank,70.00
+7,Grace,80.00
+8,Henry,90.00
+9,Iris,100.00
+10,Jack,110.00
+11,Kate,120.00
+12,Liam,130.00

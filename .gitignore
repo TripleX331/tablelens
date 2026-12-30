@@ -1,0 +1,19 @@
+node_modules
+dist
+test-results
+playwright-report
+.DS_Store
+*.tsbuildinfo
+public/samples/large
+
+scripts/.pydeps
+scripts/probe-*.xlsx
+engine-probe.html
+artifacts/
+
+# local environment and logs
+.env
+.env.*
+!.env.example
+*.log
+coverage/

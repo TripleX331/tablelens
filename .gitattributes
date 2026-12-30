@@ -1,0 +1,9 @@
+# Normalize text files in the repository and keep binary assets untouched.
+* text=auto
+
+*.png binary
+*.jpg binary
+*.wasm binary
+*.xlsx binary
+*.parquet binary
+*.zip binary
